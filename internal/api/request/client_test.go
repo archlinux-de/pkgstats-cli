@@ -28,17 +28,31 @@ func TestGetPackages(t *testing.T) {
 
 func TestGetPackage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		if req.URL.String() != "/api/packages/foo" {
-			t.Error("/api/packages/foo was not called")
+		if got, want := req.URL.String(), "/prefix/api/packages/foo+bar"; got != want {
+			t.Errorf("request URL = %q, want %q", got, want)
 		}
 		fmt.Fprint(rw, "{}")
 	}))
 	defer server.Close()
 
-	client := request.Client{Client: server.Client(), BaseURL: server.URL}
-	_, err := client.GetPackage("foo")
+	client := request.Client{Client: server.Client(), BaseURL: server.URL + "/prefix"}
+	_, err := client.GetPackage("foo+bar")
 	if err != nil {
 		t.Error(err)
+	}
+}
+
+func TestGetPackageRejectsInvalidName(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("invalid package name triggered an HTTP request")
+	}))
+	defer server.Close()
+
+	client := request.NewClient(server.URL)
+	for _, name := range []string{"", ".", "..", "foo/bar"} {
+		if _, err := client.GetPackage(name); err == nil {
+			t.Errorf("GetPackage(%q) succeeded", name)
+		}
 	}
 }
 

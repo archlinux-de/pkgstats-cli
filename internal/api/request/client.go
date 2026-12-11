@@ -47,12 +47,12 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
-func (client *Client) query(path string, params url.Values) ([]byte, error) {
+func (client *Client) query(packageName string, params url.Values) ([]byte, error) {
 	u, err := url.Parse(client.BaseURL)
 	if err != nil {
 		return nil, err
 	}
-	u = u.JoinPath(path)
+	u = u.JoinPath("/api/packages", url.PathEscape(packageName))
 
 	u.RawQuery = params.Encode()
 
@@ -113,7 +113,11 @@ func (client *Client) GetPackages(packages ...string) (PackagePopularityList, er
 }
 
 func (client *Client) GetPackage(p string) (PackagePopularity, error) {
-	response, err := client.query("/api/packages/"+url.PathEscape(p), url.Values{})
+	if err := ValidatePackageName(p); err != nil {
+		return PackagePopularity{}, err
+	}
+
+	response, err := client.query(p, nil)
 	if err != nil {
 		return PackagePopularity{}, err
 	}
@@ -132,7 +136,7 @@ func (client *Client) SearchPackages(query string, limit int) (PackagePopularity
 	params.Add("limit", strconv.Itoa(limit))
 	params.Add("query", query)
 
-	response, err := client.query("/api/packages", params)
+	response, err := client.query("", params)
 	if err != nil {
 		return PackagePopularityList{}, err
 	}
