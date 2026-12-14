@@ -8,10 +8,14 @@ mod x86_64
 # update go modules
 [group('dev')]
 update:
+    #!/usr/bin/env bash
+    set -euo pipefail
     sed -E '/^go\s+[0-9\.]+$/d' -i go.mod
     go get -u ./...
     go mod tidy
-    go get -u -t all
+    # Include dependencies' tests, but upgrade by module so package renames are safe.
+    modules=$(go list -deps -test -json=Module all | jq -ser 'map(.Module | select(.Version) | .Path) | unique[]')
+    go get $modules
     go mod tidy
     sed -E 's/^go ([0-9]+\.[0-9]+)\.[0-9]+/go \1/' -i go.mod
 
