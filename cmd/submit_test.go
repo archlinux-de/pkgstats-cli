@@ -77,6 +77,40 @@ func TestMirrorFiltering(t *testing.T) {
 	}
 }
 
+func TestSubmittedMirror(t *testing.T) {
+	if os.Getenv("INTEGRATION_TEST") == "1" {
+		t.Skip("Integration tests use the system pacman.conf")
+	}
+
+	for _, tt := range []struct {
+		name   string
+		mirror string
+		want   string
+	}{
+		{"local", "file:///mnt/mirror/core/os/", ""},
+		{"blocked", "https://private.INTERNAL.net./arch/core/os/", ""},
+		{"ftp", "ftp://mirror.example.com/arch/core/os/", "ftp://mirror.example.com/arch/"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var submitted submit.Request
+			_, err := pkgstats(t, []string{"submit"},
+				WithMirror(tt.mirror),
+				WithMirrorBlocklist([]string{"*.internal.net"}),
+				CaptureSubmission(&submitted),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if submitted.Version == "" {
+				t.Fatal("No submission received")
+			}
+			if got := submitted.Pacman.Mirror; got != tt.want {
+				t.Errorf("Expected mirror %q, got %q", tt.want, got)
+			}
+		})
+	}
+}
+
 func TestMultipleBlocklists(t *testing.T) {
 	if os.Getenv("INTEGRATION_TEST") == "1" {
 		t.Skip("Skipping multiple blocklists test in integration mode")

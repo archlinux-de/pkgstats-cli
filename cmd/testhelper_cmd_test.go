@@ -7,10 +7,12 @@ import (
 	"testing"
 
 	"pkgstats-cli/cmd"
+	"pkgstats-cli/internal/api/submit"
 )
 
 type pkgstatsOptions struct {
 	mirror          string
+	submission      *submit.Request
 	pkgBlocklist    []string
 	mirrorBlocklist []string
 }
@@ -20,6 +22,12 @@ type PkgstatsOption func(*pkgstatsOptions)
 func WithMirror(mirror string) PkgstatsOption {
 	return func(o *pkgstatsOptions) {
 		o.mirror = mirror
+	}
+}
+
+func CaptureSubmission(request *submit.Request) PkgstatsOption {
+	return func(o *pkgstatsOptions) {
+		o.submission = request
 	}
 }
 
@@ -45,7 +53,7 @@ func pkgstats(t *testing.T, args []string, opts ...PkgstatsOption) (string, erro
 
 	rootCmd := cmd.NewRootCmd()
 
-	server := httptest.NewServer(NewServer())
+	server := httptest.NewServer(options.newServer())
 	defer server.Close()
 
 	args = append(args, "--base-url", server.URL)

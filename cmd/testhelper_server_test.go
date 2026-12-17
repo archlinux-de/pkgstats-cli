@@ -41,15 +41,15 @@ func (p *PackagePopularityListMock) getByName(name string) (request.PackagePopul
 	return request.PackagePopularity{}, fmt.Errorf("package %s not found", name)
 }
 
-func NewServer() *http.ServeMux {
+func (o *pkgstatsOptions) newServer() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/submit", handleSubmit)
+	mux.HandleFunc("POST /api/submit", o.handleSubmit)
 	mux.HandleFunc("GET /api/packages", handlePackages)
 	mux.HandleFunc("GET /api/packages/{package}", handlePackage)
 	return mux
 }
 
-func handleSubmit(w http.ResponseWriter, r *http.Request) {
+func (o *pkgstatsOptions) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("User-Agent") != build.UserAgent {
 		http.Error(w, fmt.Sprintf("Invalid user agent %s", r.Header.Get("User-Agent")), http.StatusBadRequest)
 		return
@@ -74,6 +74,9 @@ func handleSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if o.submission != nil {
+		*o.submission = request
+	}
 	validateSubmitRequest(w, &request)
 }
 
@@ -130,8 +133,8 @@ func validateSubmitRequest(w http.ResponseWriter, request *submit.Request) {
 		http.Error(w, fmt.Sprintf("Expected CPU architecture %s, got %s", cpuArchitecture, request.System.Architecture), http.StatusBadRequest)
 		return
 	}
-	if !regexp.MustCompile(`^https?://.+$`).MatchString(request.Pacman.Mirror) {
-		http.Error(w, fmt.Sprintf("Invalid HTTP mirror URL: %s", request.Pacman.Mirror), http.StatusBadRequest)
+	if mirror := request.Pacman.Mirror; mirror != "" && !regexp.MustCompile(`^(https?|ftp)://.+$`).MatchString(mirror) {
+		http.Error(w, fmt.Sprintf("Invalid mirror URL: %s", mirror), http.StatusBadRequest)
 		return
 	}
 	if len(request.Pacman.Packages) <= 1 {
