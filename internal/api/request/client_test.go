@@ -2,6 +2,7 @@ package request_test
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -82,16 +83,33 @@ func TestSearchPackages(t *testing.T) {
 	}
 }
 
-func TestHandleServerError(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		rw.WriteHeader(http.StatusBadRequest)
-		fmt.Fprint(rw, "Ignored server message")
-	}))
-	defer server.Close()
+type stubTransport struct {
+	body io.ReadCloser
+}
 
-	client := request.Client{Client: server.Client(), BaseURL: server.URL}
-	_, err := client.GetPackages("foo")
-	if err != nil && err.Error() != "Bad Request" {
+func (s stubTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusBadRequest, Body: s.body}, nil
+}
+
+type trackedBody struct {
+	io.Reader
+	closed bool
+}
+
+func (b *trackedBody) Close() error {
+	b.closed = true
+	return nil
+}
+
+func TestHandleServerError(t *testing.T) {
+	body := &trackedBody{Reader: strings.NewReader("Ignored server message")}
+	client := request.NewClient("https://example.com")
+	client.Client.Transport = stubTransport{body: body}
+	_, err := client.GetPackage("foo")
+	if err == nil || err.Error() != "Bad Request" {
 		t.Errorf("Expected Bad Request, got %v", err)
+	}
+	if !body.closed {
+		t.Error("response body was left open")
 	}
 }

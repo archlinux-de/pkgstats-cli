@@ -68,12 +68,11 @@ func (client *Client) query(packageName string, params url.Values) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
 		return nil, errors.New(http.StatusText(response.StatusCode))
 	}
-
-	defer response.Body.Close()
 
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
