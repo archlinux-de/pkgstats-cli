@@ -18,7 +18,9 @@ build:
 [group('test')]
 [working-directory('../')]
 test-cpu-detection:
-    # 32 bit ARM is no longer correctly emulated on recent versions if Qemu
+    GOARM=5 go run -exec 'qemu-arm -cpu arm926' main.go architecture system | grep -q '^armv5$'
+    GOARM=6 go run -exec 'qemu-arm -cpu arm1176' main.go architecture system | grep -q '^armv6$'
+    GOARM=7 go run -exec 'qemu-arm -cpu cortex-a15' main.go architecture system | grep -q '^armv7$'
     go run -exec 'qemu-arm -cpu max' main.go architecture system | grep -q '^aarch64$'
 
 [group('test')]
