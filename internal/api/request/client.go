@@ -88,13 +88,14 @@ func (client *Client) GetPackages(packages ...string) (PackagePopularityList, er
 		PackagePopularities: make([]PackagePopularity, len(packages)),
 	}
 
-	ch := make(chan packagePopularityResult)
+	// Each worker must be able to finish even if we return on the first error.
+	ch := make(chan packagePopularityResult, len(packages))
 
 	for _, p := range packages {
-		go func(p string, ch chan packagePopularityResult) {
+		go func() {
 			res, err := client.GetPackage(p)
 			ch <- packagePopularityResult{res, err}
-		}(p, ch)
+		}()
 	}
 
 	for i := range packages {

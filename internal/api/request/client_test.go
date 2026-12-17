@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"pkgstats-cli/internal/api/request"
 )
@@ -24,6 +25,15 @@ func TestGetPackages(t *testing.T) {
 	if err != nil {
 		t.Error(err)
 	}
+}
+
+func TestGetPackagesWorkersExitOnError(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client := request.NewClient("https://example.com")
+		if _, err := client.GetPackages(".", ".."); err == nil {
+			t.Fatal("expected invalid package names to fail")
+		}
+	})
 }
 
 func TestGetPackage(t *testing.T) {
