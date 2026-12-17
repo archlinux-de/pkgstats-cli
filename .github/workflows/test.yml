@@ -36,6 +36,7 @@ jobs:
       - name: Run Common Setup
         uses: ./.github/actions/setup
       - run: just test
+      - run: just test-race
 
   test-integration:
     runs-on: ubuntu-latest

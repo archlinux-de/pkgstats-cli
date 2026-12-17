@@ -29,6 +29,11 @@ lint *args='run':
 fmt *args:
     golangci-lint fmt {{ args }}
 
+# run unit tests with the Go race detector
+[group('test')]
+test-race:
+    CGO_ENABLED=1 go test -race ./...
+
 # run unit tests on different CPU architectures
 [group('test')]
 [parallel]

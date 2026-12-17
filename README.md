@@ -121,6 +121,8 @@ just test
 
 This will run all unit tests alongside the source code in `cmd/` and `internal/`.
 
+Run `just test-race` separately to check for data races. This requires a C compiler and a platform supported by Go's race detector.
+
 To generate a test coverage report, run:
 
 ```bash
