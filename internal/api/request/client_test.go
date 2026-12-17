@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -13,18 +14,29 @@ import (
 )
 
 func TestGetPackages(t *testing.T) {
+	want := []request.PackagePopularity{
+		{Name: "linux", Popularity: 90},
+		{Name: "bar", Popularity: 10},
+		{Name: "foo", Popularity: 10},
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		if !strings.HasPrefix(req.URL.String(), "/api/packages/") {
-			t.Error("/api/packages/ was not called")
+		for _, pkg := range want {
+			if req.URL.Path == "/api/packages/"+pkg.Name {
+				fmt.Fprintf(rw, `{"name":%q,"popularity":%g}`, pkg.Name, pkg.Popularity)
+				return
+			}
 		}
-		fmt.Fprint(rw, "{}")
+		http.NotFound(rw, req)
 	}))
 	defer server.Close()
 
 	client := request.Client{Client: server.Client(), BaseURL: server.URL}
-	_, err := client.GetPackages("foo", "bar")
+	got, err := client.GetPackages("foo", "bar", "linux")
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
+	}
+	if !slices.Equal(got.PackagePopularities, want) {
+		t.Errorf("got %v, want %v", got.PackagePopularities, want)
 	}
 }
 

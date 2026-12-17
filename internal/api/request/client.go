@@ -1,12 +1,13 @@
 package request
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/url"
-	"sort"
+	"slices"
 	"strconv"
 	"time"
 
@@ -116,8 +117,8 @@ func (client *Client) GetPackages(packages ...string) (PackagePopularityList, er
 		ppl.PackagePopularities[i] = res.pp
 	}
 
-	sort.Slice(ppl.PackagePopularities, func(i, j int) bool {
-		return ppl.PackagePopularities[i].Popularity > ppl.PackagePopularities[j].Popularity
+	slices.SortFunc(ppl.PackagePopularities, func(a, b PackagePopularity) int {
+		return cmp.Or(cmp.Compare(b.Popularity, a.Popularity), cmp.Compare(a.Name, b.Name))
 	})
 
 	return ppl, nil
