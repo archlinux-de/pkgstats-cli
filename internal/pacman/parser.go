@@ -82,8 +82,9 @@ func (parser *parser) readConfigFile(fileName string, depth int) ([]string, erro
 		if isCommentOrEmpty(line) {
 			continue
 		}
-		if isIncludeLine(line) {
-			includeLines, err := parser.processIncludeLine(line, depth+1)
+		key, value, _ := strings.Cut(line, "=")
+		if strings.TrimSpace(key) == "Include" {
+			includeLines, err := parser.processInclude(strings.TrimSpace(value), depth+1)
 			if err != nil {
 				return nil, err
 			}
@@ -98,9 +99,10 @@ func (parser *parser) readConfigFile(fileName string, depth int) ([]string, erro
 	return fileLines, nil
 }
 
-func (parser *parser) processIncludeLine(line string, depth int) ([]string, error) {
-	const expectedParts = 2
-	includeFileName := strings.TrimSpace(strings.SplitN(line, "=", expectedParts)[1])
+func (parser *parser) processInclude(includeFileName string, depth int) ([]string, error) {
+	if includeFileName == "" {
+		return nil, errors.New("missing Include path")
+	}
 	includeFileNames, err := filepath.Glob(includeFileName)
 	if err != nil {
 		return nil, err
@@ -124,8 +126,4 @@ func (parser *parser) processIncludeLine(line string, depth int) ([]string, erro
 
 func isCommentOrEmpty(line string) bool {
 	return line == "" || strings.HasPrefix(line, "#")
-}
-
-func isIncludeLine(line string) bool {
-	return strings.HasPrefix(line, "Include")
 }
