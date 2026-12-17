@@ -1,7 +1,6 @@
 package pacman_test
 
 import (
-	"net/url"
 	"os"
 	"os/exec"
 	"slices"
@@ -63,10 +62,6 @@ func TestGetServerMatchesPacmanConf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err, parsedServer)
 	}
-	parsedServerUrl, err := url.Parse(parsedServer)
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	cmd := exec.Command("pacman-conf", "--repo=core", "Server")
 	out, err := cmd.Output()
@@ -74,12 +69,12 @@ func TestGetServerMatchesPacmanConf(t *testing.T) {
 		t.Fatal(err, out)
 	}
 	pacmanConfServer, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
-	pacmanConfServerUrl, err := url.Parse(parsedServer)
+	want, err := pacman.NormalizeMirrorUrl(pacmanConfServer)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if parsedServerUrl.Redacted() != pacmanConfServerUrl.Redacted() {
-		t.Fatalf("pacman-conf and pkgstats disagree: %s vs %s", pacmanConfServer, parsedServer)
+	if parsedServer != want {
+		t.Fatal("pacman-conf and pkgstats disagree on the first core mirror")
 	}
 }
