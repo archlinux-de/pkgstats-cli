@@ -87,7 +87,7 @@ To build `pkgstats` from source, you need to have `go` and `just` installed.
 1.  Clone the repository:
 
     ```bash
-    git clone https://github.com/pkgstats/pkgstats-cli.git
+    git clone https://github.com/archlinux-de/pkgstats-cli.git
     cd pkgstats-cli
     ```
 
