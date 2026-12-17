@@ -288,7 +288,6 @@ func TestNormalizeMirrorUrl(t *testing.T) {
 		// Valid inputs
 		{"http://example.com/path/to/mirror", "http://example.com/", false},
 		{"ftp://example.com/path/to/mirror", "ftp://example.com/", false},
-		{"rsync://example.com/path/to/mirror", "rsync://example.com/", false},
 		{"https://example.com/path/to/mirror", "https://example.com/", false},
 		{"http://example.com/path/to/mirror/", "http://example.com/", false},
 		{"https://example.com:8080/path/to/mirror", "https://example.com:8080/", false},
@@ -304,8 +303,16 @@ func TestNormalizeMirrorUrl(t *testing.T) {
 		{"http://user:password@example.com", "http://example.com/", false},
 		{"http://user@example.com", "http://example.com/", false},
 		{"http://example.com:1234/", "http://example.com:1234/", false},
-		{"file:///foo", "file:///", false},
-		{"file:///mnt/mirror/core/os/x86_64", "file:///mnt/mirror/", false},
+		{"https://user:pass@example.com/arch/$repo/os/$arch?key=example#test", "https://example.com/arch/", false},
+		{"https://example.com/arch%2Flinux/core/os/x86_64?", "https://example.com/arch%2Flinux/", false},
+
+		// Omitted mirrors
+		{"file:///foo", "", false},
+		{"file:///mnt/mirror/core/os/x86_64", "", false},
+		{"rsync://example.com/path/to/mirror", "", false},
+		{"custom://example.com/arch/core/os/x86_64", "", false},
+		{"https:opaque", "", false},
+		{"https:///arch/core/os/x86_64", "", false},
 
 		// Invalid inputs
 		{"", "", true},

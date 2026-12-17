@@ -19,9 +19,20 @@ func NormalizeMirrorUrl(mirror string) (string, error) {
 		return "", fmt.Errorf("URL '%s' is not absolute", mirrorUrl.Redacted())
 	}
 
-	// remove login information
-	mirrorUrl.User = nil
+	if mirrorUrl.Scheme != "https" && mirrorUrl.Scheme != "http" && mirrorUrl.Scheme != "ftp" {
+		return "", nil
+	}
+	if mirrorUrl.Hostname() == "" {
+		return "", nil
+	}
+
+	base := url.URL{
+		Scheme:  mirrorUrl.Scheme,
+		Host:    mirrorUrl.Host,
+		Path:    mirrorUrl.Path,
+		RawPath: mirrorUrl.RawPath,
+	}
 
 	// strip the core/os/x86_64 path
-	return mirrorUrl.JoinPath("../../../").Redacted(), nil
+	return base.JoinPath("../../../").String(), nil
 }
