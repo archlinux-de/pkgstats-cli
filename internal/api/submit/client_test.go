@@ -136,7 +136,21 @@ func TestReturnServerErrorOnFailure(t *testing.T) {
 		Pacman:  submit.Pacman{Packages: []string{"pacman", "linux"}, Mirror: mirror},
 	}
 	err := client.SendRequest(*request)
-	if err != nil && !strings.Contains(err.Error(), errorMessage) {
+	if err == nil || !strings.Contains(err.Error(), errorMessage) {
 		t.Errorf("Expected failed request, got %v", err)
+	}
+}
+
+func TestTruncateServerError(t *testing.T) {
+	const errorSize = 8 * 1024
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "failure "+strings.Repeat("x", errorSize), http.StatusInternalServerError)
+	}))
+	defer server.Close()
+
+	err := submit.NewClient(server.URL).SendRequest(submit.Request{})
+	if err == nil || !strings.HasPrefix(err.Error(), "server error 500: failure ") ||
+		!strings.HasSuffix(err.Error(), "(truncated)") || len(err.Error()) >= errorSize {
+		t.Errorf("expected a truncated server error, got %v", err)
 	}
 }

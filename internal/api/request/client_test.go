@@ -83,6 +83,29 @@ func TestSearchPackages(t *testing.T) {
 	}
 }
 
+func TestPackageResponseLimits(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		size := 64 * 1024
+		if r.URL.Query().Get("query") == "large" {
+			size = 4 * 1024 * 1024
+		}
+		// A valid JSON prefix must not hide an oversized response.
+		fmt.Fprint(w, "{}", strings.Repeat(" ", size))
+	}))
+	defer server.Close()
+
+	client := request.NewClient(server.URL)
+	if _, err := client.GetPackage("foo"); err == nil || err.Error() != "package API response too large" {
+		t.Errorf("expected package size error, got %v", err)
+	}
+	if _, err := client.SearchPackages("foo", 10000); err != nil {
+		t.Errorf("search should allow larger responses: %v", err)
+	}
+	if _, err := client.SearchPackages("large", 10000); err == nil || err.Error() != "package API response too large" {
+		t.Errorf("expected search size error, got %v", err)
+	}
+}
+
 type stubTransport struct {
 	body io.ReadCloser
 }

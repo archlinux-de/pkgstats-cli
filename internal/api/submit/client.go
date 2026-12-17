@@ -16,6 +16,8 @@ import (
 // systemd treats the submission as failed and retries it.
 const timeout = 60 * time.Second
 
+const maxErrorBytes = 4 * 1024
+
 type Client struct {
 	Client  *http.Client
 	BaseURL string
@@ -60,11 +62,14 @@ func (client *Client) SendRequest(request Request) error {
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusNoContent {
-		body, err := io.ReadAll(response.Body)
+		body, err := io.ReadAll(io.LimitReader(response.Body, maxErrorBytes+1))
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("server error %d: %s", response.StatusCode, string(body))
+		if len(body) > maxErrorBytes {
+			return fmt.Errorf("server error %d: %s... (truncated)", response.StatusCode, body[:maxErrorBytes])
+		}
+		return fmt.Errorf("server error %d: %s", response.StatusCode, body)
 	}
 
 	return nil

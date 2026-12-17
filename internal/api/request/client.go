@@ -13,7 +13,11 @@ import (
 	"pkgstats-cli/internal/build"
 )
 
-const timeout = 5 * time.Second
+const (
+	timeout         = 5 * time.Second
+	maxPackageBytes = 64 * 1024
+	maxSearchBytes  = 4 * 1024 * 1024
+)
 
 type Client struct {
 	Client  *http.Client
@@ -74,9 +78,16 @@ func (client *Client) query(packageName string, params url.Values) ([]byte, erro
 		return nil, errors.New(http.StatusText(response.StatusCode))
 	}
 
-	body, err := io.ReadAll(response.Body)
+	limit := maxPackageBytes
+	if packageName == "" {
+		limit = maxSearchBytes
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, int64(limit)+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(body) > limit {
+		return nil, errors.New("package API response too large")
 	}
 
 	return body, nil
