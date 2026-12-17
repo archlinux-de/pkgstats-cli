@@ -1,12 +1,39 @@
 package filter_test
 
 import (
+	"slices"
 	"testing"
 
 	"pkgstats-cli/internal/api/submit"
 	"pkgstats-cli/internal/config"
 	"pkgstats-cli/internal/filter"
 )
+
+func FuzzFilterRequest(f *testing.F) {
+	f.Add("secret-*", "secret-package", "https://private.example.com/")
+	f.Add("*.example.com", "linux", "https://PRIVATE.example.com./arch/")
+	f.Add("[", "foo", "http://host/")
+	f.Fuzz(func(t *testing.T, pattern, pkg, mirror string) {
+		conf := &config.Config{}
+		conf.Blocklist.Packages = []string{pattern}
+		conf.Blocklist.Mirrors = []string{pattern}
+		req := &submit.Request{Pacman: submit.Pacman{
+			Packages: []string{"linux", pkg, "pacman"},
+			Mirror:   mirror,
+		}}
+		if err := filter.FilterRequest(conf, req); err != nil {
+			return
+		}
+		packages := slices.Clone(req.Pacman.Packages)
+		firstMirror := req.Pacman.Mirror
+		if err := filter.FilterRequest(conf, req); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(packages, req.Pacman.Packages) || firstMirror != req.Pacman.Mirror {
+			t.Error("filtering twice changed the result")
+		}
+	})
+}
 
 func TestFilterRequestRemovesBlockedPackages(t *testing.T) {
 	conf := &config.Config{}
