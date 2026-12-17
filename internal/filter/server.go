@@ -15,10 +15,10 @@ func IsFilteredMirrorUrl(filter []string, mirror string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	mirrorURLHostname := mirrorURL.Hostname()
+	hostname := normalizeHostname(mirrorURL.Hostname())
 
-	for _, filter := range filter {
-		isMatch, err := matchMirror(filter, mirrorURLHostname)
+	for _, pattern := range filter {
+		isMatch, err := matchMirror(pattern, hostname)
 		if err != nil {
 			return false, err
 		}
@@ -29,18 +29,26 @@ func IsFilteredMirrorUrl(filter []string, mirror string) (bool, error) {
 	return false, nil
 }
 
-func matchMirror(pattern string, mirrorURLHostname string) (bool, error) {
+func matchMirror(pattern, hostname string) (bool, error) {
 	if len(pattern) == 0 {
 		return false, nil
 	}
 
 	if strings.ContainsAny(pattern, "*?[]") {
-		return path.Match(pattern, mirrorURLHostname)
+		return path.Match(normalizeHostname(pattern), hostname)
 	}
 
 	if patternURL, err := url.Parse(pattern); err == nil && patternURL.Hostname() != "" {
-		return patternURL.Hostname() == mirrorURLHostname, nil
+		pattern = patternURL.Hostname()
 	}
 
-	return pattern == mirrorURLHostname, nil
+	return normalizeHostname(pattern) == hostname, nil
+}
+
+func normalizeHostname(host string) string {
+	host = strings.ToLower(host)
+	if name, ok := strings.CutSuffix(host, `\.`); ok {
+		return name
+	}
+	return strings.TrimSuffix(host, ".")
 }

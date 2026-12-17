@@ -31,6 +31,23 @@ func TestFilterMirrorUrl(t *testing.T) {
 		{"http://mirror.example.com/path/to/mirror", []string{"mirror.example.com"}, true, false},
 		{"http://my.mirror.lan/path/to/mirror", []string{"*.lan"}, true, false},
 
+		// Hostname case and trailing dots
+		{"https://Private.INTERNAL.net/arch", []string{"private.internal.net"}, true, false},
+		{"https://private.internal.net/arch", []string{"PRIVATE.INTERNAL.NET."}, true, false},
+		{"https://private.internal.net:8080/arch", []string{"http://Private.Internal.Net./other"}, true, false},
+		{"https://Private.INTERNAL.net./arch", []string{"*.internal.net"}, true, false},
+		{"https://private.internal.net/arch", []string{"*.INTERNAL.NET."}, true, false},
+		{"https://internal.net./arch", []string{"*.internal.net"}, false, false},
+		{"https://private.internal.net.example/arch", []string{"*.internal.net"}, false, false},
+
+		{"https://a.internal.net/arch", []string{"[^a].internal.net"}, false, false},
+		{"https://A.internal.net/arch", []string{"[^a].internal.net"}, false, false},
+		{"https://A.internal.net./arch", []string{"[^a].internal.net"}, false, false},
+		{"https://B.internal.net./arch", []string{"[^A].internal.net"}, true, false},
+		{"https://host.internal.net./arch", []string{"*.internal.net?"}, false, false},
+		{"https://host.INTERNAL.net./arch", []string{`*.internal.net\.`}, true, false},
+		{"https://host.internal.net/arch", []string{`*.internal.net\.`}, true, false},
+
 		// Unfiltered inputs
 		{"http://example.com/path/to/mirror", []string{"*.example.*"}, false, false},
 		{"http://example.com/path/to/mirror", []string{"http://example.com/path/*"}, false, false},

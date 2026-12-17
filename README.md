@@ -70,7 +70,7 @@ blocklist:
     - "*.internal.net"
 ```
 
-The `packages` and `mirrors` fields support glob patterns. For mirrors, the pattern is matched against the hostname of the mirror URL.
+The `packages` and `mirrors` fields support glob patterns. Mirror patterns match only the hostname, ignoring case and an optional trailing dot.
 
 ## For Developers
 
